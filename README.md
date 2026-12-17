@@ -10,7 +10,9 @@ ___Half-Einstein___ is a 3d game inspired by Half-Life and Wolfeinstein 3d. The 
 
 ___A lot of sounds and an original DOOM soundtrack were used in the game. They were downloaded from these sources:___
 [Half-Life sounds](https://www.myinstants.com/en/search/?name=half-life)
+
 [More Half-Life sounds](https://downloads.khinsider.com/game-soundtracks/album/half-life-soundtrack-1998)
+
 [DOOM sounds](https://downloads.khinsider.com/game-soundtracks/album/doom-1993-pc)
 
 # Gameplay

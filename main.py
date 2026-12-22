@@ -5,9 +5,10 @@ import arcade.gui
 SCREEN_WIDTH = arcade.get_display_size()[0]
 SCREEN_HEIGHT = arcade.get_display_size()[1]
 FOV = math.pi / 3          # 60
-NUM_RAYS = 160             # Количество лучей (влияет на детализацию и FPS)
+NUM_RAYS = 200             # Количество лучей (влияет на детализацию и FPS)
 MOVE_SPEED = 3.0           # Скорость ходьбы (клеток в секунду)
 ROT_SPEED = 2.5            # Скорость поворота (радиан в секунду)
+
 
 class MainMenu(arcade.View):
     def __init__(self):
@@ -128,11 +129,11 @@ class MyGame(arcade.View):
         slice_width = SCREEN_WIDTH / NUM_RAYS
         start_angle = self.angle - FOV / 2
 
-        wall_sheet = arcade.load_spritesheet("wall_desert_1.png")
+        wall_sheet = arcade.load_spritesheet("Tile.png")
         tex_width, tex_height = wall_sheet.image.size
 
         wall_slices = [
-            wall_sheet.get_texture(arcade.LBWH(x, 0, 1, tex_height))
+            wall_sheet.get_texture(arcade.LBWH(x, 0, 4, tex_height))
             for x in range(tex_width)
         ]
 

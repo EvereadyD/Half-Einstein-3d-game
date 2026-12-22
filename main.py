@@ -2,9 +2,9 @@ import math
 import arcade
 import arcade.gui
 
-SCREEN_WIDTH = 1920
-SCREEN_HEIGHT = 1080
-FOV = math.pi / 3          # Field Of View
+SCREEN_WIDTH = arcade.get_display_size()[0]
+SCREEN_HEIGHT = arcade.get_display_size()[1]
+FOV = math.pi / 3          # 60
 NUM_RAYS = 160             # Количество лучей (влияет на детализацию и FPS)
 MOVE_SPEED = 3.0           # Скорость ходьбы (клеток в секунду)
 ROT_SPEED = 2.5            # Скорость поворота (радиан в секунду)
@@ -13,8 +13,6 @@ class MainMenu(arcade.View):
     def __init__(self):
         super().__init__()
         self.manager = arcade.gui.UIManager()
-        # arcade.load_sound("03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
-
 
         layout = arcade.gui.UIBoxLayout(space_between=16)
 
@@ -90,9 +88,10 @@ class MyGame(arcade.View):
             lines = lines.replace("[", "").replace("]", "").replace(",", " ")
             self.map.append([int(x) for x in lines.split()])
 
+        # задали точку спавна:
         self.x = 1.5
         self.y = 1.5
-        self.angle = 0.0
+        self.angle = 45.0
 
         # Состояние зажатых клавиш
         self.keys_pressed = set()
@@ -101,6 +100,7 @@ class MyGame(arcade.View):
         self.window.set_mouse_visible(False)
 
     def cast_ray(self, ray_angle):
+        # Это динамические координаты!!!
         x = self.x #достаем координату х
         y = self.y #достаем координату y
         dx = math.cos(ray_angle) #проекция
@@ -114,7 +114,7 @@ class MyGame(arcade.View):
             if i > 2000:
                 break
 
-        distance = math.sqrt((x - self.x) ** 2 + (y - self.y) ** 2)
+        distance = math.dist([x, y], [self.x, self.y])
         distance *= math.cos(ray_angle - self.angle)
         return distance
 

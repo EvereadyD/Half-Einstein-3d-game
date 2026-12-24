@@ -5,7 +5,7 @@ import arcade.gui
 SCREEN_WIDTH = arcade.get_display_size()[0]
 SCREEN_HEIGHT = arcade.get_display_size()[1]
 FOV = math.pi / 3          # 60
-NUM_RAYS = 200             # Количество лучей (влияет на детализацию и FPS)
+NUM_RAYS = 170             # Количество лучей (влияет на детализацию и FPS)
 MOVE_SPEED = 3.0           # Скорость ходьбы (клеток в секунду)
 ROT_SPEED = 2.5            # Скорость поворота (радиан в секунду)
 
@@ -18,7 +18,7 @@ class MainMenu(arcade.View):
         layout = arcade.gui.UIBoxLayout(space_between=16)
 
         # title = arcade.gui.UILabel("Half-Einstein", bold=True, font_size=30, font_name="arial")
-        logo_texture = arcade.load_texture("Scan2026-12-19_193857_page-0001.png")
+        logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
         title = arcade.gui.UIImage(texture=logo_texture, width=600, height=450)
 
         new_game_btn = arcade.gui.UIFlatButton(text="New Game", bold=True, font_size=16, font_name="trebuchet")
@@ -49,7 +49,7 @@ class MainMenu(arcade.View):
         arcade.set_background_color(arcade.color.DARK_RED)
         self.window.set_mouse_visible(True)
         if self.player == None:
-            self.player = arcade.load_sound("03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
+            self.player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
         self.manager.enable()
 
     def on_hide_view(self):
@@ -57,12 +57,12 @@ class MainMenu(arcade.View):
         self.manager.disable()
 
     def on_new_game(self, event):
-        arcade.load_sound("half-life-button.mp3").play(volume=0.5)
+        arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
         game_view = MyGame()
         self.window.show_view(game_view)
 
     def on_exit_game(self, event):
-        arcade.load_sound("half-life-button.mp3").play(volume=0.5)
+        arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
         arcade.exit()
 
     def on_draw(self):
@@ -85,14 +85,18 @@ class MyGame(arcade.View):
     def __init__(self):
         super().__init__()
         self.map = []
-        for lines in open("level1_map.txt"):
+        for lines in open("resources/level4_map.txt"):
             lines = lines.replace("[", "").replace("]", "").replace(",", " ")
             self.map.append([int(x) for x in lines.split()])
 
         # задали точку спавна:
         self.x = 1.5
         self.y = 1.5
-        self.angle = 45.0
+        self.angle = 0.0
+
+        self.player_steps1 = arcade.load_sound("resources/npc_step1.wav")
+        self.player_steps2 = arcade.load_sound("resources/npc_step2.wav")
+        self.step1_timer = 0.4
 
         # Состояние зажатых клавиш
         self.keys_pressed = set()
@@ -107,6 +111,7 @@ class MyGame(arcade.View):
         dx = math.cos(ray_angle) #проекция
         dy = math.sin(ray_angle) #проекция
 
+        # находим координаты 2 точки гипотенузы
         i = 0
         while self.map[math.floor(y)][math.floor(x)] == 0: #определяем на карте 0 или 1: y, x тк это поле и столбец
             x += dx * 0.01
@@ -129,44 +134,31 @@ class MyGame(arcade.View):
         slice_width = SCREEN_WIDTH / NUM_RAYS
         start_angle = self.angle - FOV / 2
 
-        wall_sheet = arcade.load_spritesheet("Tile.png")
+        wall_sheet = arcade.load_spritesheet("resources/Tile.png")
         tex_width, tex_height = wall_sheet.image.size
 
         wall_slices = [
             wall_sheet.get_texture(arcade.LBWH(x, 0, 4, tex_height))
-            for x in range(tex_width)
+            for x in range(0, tex_width, 4)
         ]
 
         for ray in range(NUM_RAYS):
             ray_angle = start_angle + (ray / NUM_RAYS) * FOV
             distance = self.cast_ray(ray_angle)
 
-            wall_height = min(SCREEN_HEIGHT, 400 / distance) if distance > 0 else SCREEN_HEIGHT
+            wall_height = min(SCREEN_HEIGHT, 277 / distance) if distance > 0 else SCREEN_HEIGHT
 
             left = ray * slice_width
             bottom = (SCREEN_HEIGHT - wall_height) / 2
 
-            # Вычисляем нужную полоску текстуры (аналог вашего кода на C++)
-            tex_x = int(ray * slice_width) % tex_width
+            # индекс для списка наших полосок
+            tex_x = int(left) % len(wall_slices)
 
-            # Рисуем полоску текстуры вместо желтого прямоугольника
             arcade.draw_texture_rect(
                 wall_slices[tex_x],
                 arcade.LBWH(left, bottom, slice_width, wall_height),
-                pixelated=True  # Чтобы пиксели не размывались при растяжении
+                pixelated=True
             )
-
-            # # Затемнение стен в зависимости от дальности (эффект тумана)
-            # # color = (shade, shade // 2, shade // 3)
-            # color = arcade.color.ARCADE_YELLOW
-            #
-            # left = ray * slice_width
-            # right = left + slice_width
-            # bottom = (SCREEN_HEIGHT - wall_height) / 2
-            # top = bottom + wall_height
-            #
-            # arcade.draw_lrbt_rectangle_filled(left, right, bottom, top, color)
-
 
     def on_update(self, delta_time: float):
         # Поворот влево/вправо
@@ -175,12 +167,19 @@ class MyGame(arcade.View):
         if arcade.key.D in self.keys_pressed:
             self.angle += ROT_SPEED * delta_time
 
-        # Движение вперед/назад с проверкой стен
         move_step = 0.0
         if arcade.key.W in self.keys_pressed:
             move_step = MOVE_SPEED * delta_time
         if arcade.key.S in self.keys_pressed:
             move_step = -MOVE_SPEED * delta_time
+
+        self.step1_timer += delta_time
+        if self.step1_timer >= 0.4 and arcade.key.W in self.keys_pressed:
+            self.player_steps1.play(volume=0.5)
+            self.step1_timer = 0.0
+        if self.step1_timer >= 0.4 and arcade.key.S in self.keys_pressed:
+            self.player_steps2.play(volume=0.5)
+            self.step1_timer = 0.0 
 
         if move_step != 0.0:
             next_x = self.x + math.cos(self.angle) * move_step

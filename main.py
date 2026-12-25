@@ -17,19 +17,19 @@ class MainMenu(arcade.View):
 
         layout = arcade.gui.UIBoxLayout(space_between=16)
 
-        # title = arcade.gui.UILabel("Half-Einstein", bold=True, font_size=30, font_name="arial")
         logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
         title = arcade.gui.UIImage(texture=logo_texture, width=600, height=450)
 
-        new_game_btn = arcade.gui.UIFlatButton(text="New Game", bold=True, font_size=16, font_name="trebuchet")
-        load_game_btn = arcade.gui.UIFlatButton(text="Load Game", bold=True, font_size=16, font_name="trebuchet")
-        difficulty_btn = arcade.gui.UIFlatButton(text="Difficulty", bold=True, font_size=16, font_name="trebuchet")
-        settings_btn = arcade.gui.UIFlatButton(text="Settings", bold=True, font_size=16, font_name="trebuchet")
-        key_setup_btn = arcade.gui.UIFlatButton(text="Key Setup", bold=True, font_size=16, font_name="trebuchet")
-        exit_game_btn = arcade.gui.UIFlatButton(text="Exit Game", bold=True, font_size=16, font_name="trebuchet")
+        new_game_btn = arcade.gui.UIFlatButton(text="New Game", bold=True, font_size=16, font_name="trebuchet", width=200)
+        load_game_btn = arcade.gui.UIFlatButton(text="Load Game", bold=True, font_size=16, font_name="trebuchet", width=200)
+        difficulty_btn = arcade.gui.UIFlatButton(text="Difficulty", bold=True, font_size=16, font_name="trebuchet", width=200)
+        settings_btn = arcade.gui.UIFlatButton(text="Settings", bold=True, font_size=16, font_name="trebuchet", width=200)
+        key_setup_btn = arcade.gui.UIFlatButton(text="Key Setup", bold=True, font_size=16, font_name="trebuchet", width=200)
+        exit_game_btn = arcade.gui.UIFlatButton(text="Exit Game", bold=True, font_size=16, font_name="trebuchet", width=200)
 
         new_game_btn.on_click = self.on_new_game
         exit_game_btn.on_click = self.on_exit_game
+        difficulty_btn.on_click = self.difficulty_choice
 
         self.player = None
 
@@ -48,7 +48,7 @@ class MainMenu(arcade.View):
     def on_show_view(self):
         arcade.set_background_color(arcade.color.DARK_RED)
         self.window.set_mouse_visible(True)
-        if self.player == None:
+        if self.player is None:
             self.player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
         self.manager.enable()
 
@@ -65,15 +65,69 @@ class MainMenu(arcade.View):
         arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
         arcade.exit()
 
+    def difficulty_choice(self, event):
+        arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
+        game_view = DifficultyMenu()
+        self.window.show_view(game_view)
+
     def on_draw(self):
         self.clear()
         self.manager.draw()
+
 
 class LoadGameMenu(arcade.View):
     ...
 
 class DifficultyMenu(arcade.View):
-    ...
+    def __init__(self):
+        super().__init__()
+        self.manager = arcade.gui.UIManager()
+
+        self.player = None
+
+        layout = arcade.gui.UIBoxLayout(space_between=16)
+
+        logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
+        title = arcade.gui.UIImage(texture=logo_texture, width=600, height=450)
+
+        options_list = ["Let me play, mommy", "Gonna get hot soon!", "I am the danger incarnate"]
+        dropdown_lst = arcade.gui.UIDropdown(options=options_list, default=options_list[0], width=200)
+        back_to_main_menu_btn = arcade.gui.UIFlatButton(text="Back to main menu", bold=True, font_size=16, font_name="trebuchet", width=200)
+        dropdown_lst.on_change = lambda value: value
+
+        if dropdown_lst.on_change == options_list[2]:
+            logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
+            title_1 = arcade.gui.UIImage(texture=logo_texture, width=300, height=300)
+            layout.add(title_1)
+
+
+
+        back_to_main_menu_btn.on_click = self.back_to_main_menu
+
+        layout.add(title)
+        layout.add(dropdown_lst)
+        layout.add(back_to_main_menu_btn)
+
+        anchor = arcade.gui.UIAnchorLayout()
+        anchor.add(child=layout, anchor_x="center_x", anchor_y="center_y")
+        self.manager.add(anchor)
+
+    def on_show_view(self):
+        arcade.set_background_color(arcade.color.DARK_RED)
+        self.window.set_mouse_visible(True)
+        if self.player is None:
+            self.player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
+        self.manager.enable()
+
+    def back_to_main_menu(self, event):
+        arcade.stop_sound(self.player)
+        self.manager.disable()
+        game_view = MainMenu()
+        self.window.show_view(game_view)
+
+    def on_draw(self):
+        self.clear()
+        self.manager.draw()
 
 class SettingsMenu(arcade.View):
     ...
@@ -128,7 +182,7 @@ class MyGame(arcade.View):
         self.clear()
 
         # Рисуем потолок и пол
-        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_HEIGHT, arcade.color.DARK_SLATE_GRAY)
+        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_HEIGHT, arcade.color.LIGHT_GRAY)
         arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT / 2, arcade.color.DIM_GRAY)
 
         slice_width = SCREEN_WIDTH / NUM_RAYS
@@ -138,8 +192,8 @@ class MyGame(arcade.View):
         tex_width, tex_height = wall_sheet.image.size
 
         wall_slices = [
-            wall_sheet.get_texture(arcade.LBWH(x, 0, 4, tex_height))
-            for x in range(0, tex_width, 4)
+            wall_sheet.get_texture(arcade.LBWH(x, 0, 16, tex_height))
+            for x in range(0, tex_width, 16)
         ]
 
         for ray in range(NUM_RAYS):
@@ -179,7 +233,7 @@ class MyGame(arcade.View):
             self.step1_timer = 0.0
         if self.step1_timer >= 0.4 and arcade.key.S in self.keys_pressed:
             self.player_steps2.play(volume=0.5)
-            self.step1_timer = 0.0 
+            self.step1_timer = 0.0
 
         if move_step != 0.0:
             next_x = self.x + math.cos(self.angle) * move_step

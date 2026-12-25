@@ -20,18 +20,19 @@ class MainMenu(arcade.View):
         logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
         title = arcade.gui.UIImage(texture=logo_texture, width=600, height=450)
 
-        new_game_btn = arcade.gui.UIFlatButton(text="New Game", bold=True, font_size=16, font_name="trebuchet", width=200)
-        load_game_btn = arcade.gui.UIFlatButton(text="Load Game", bold=True, font_size=16, font_name="trebuchet", width=200)
-        difficulty_btn = arcade.gui.UIFlatButton(text="Difficulty", bold=True, font_size=16, font_name="trebuchet", width=200)
-        settings_btn = arcade.gui.UIFlatButton(text="Settings", bold=True, font_size=16, font_name="trebuchet", width=200)
-        key_setup_btn = arcade.gui.UIFlatButton(text="Key Setup", bold=True, font_size=16, font_name="trebuchet", width=200)
-        exit_game_btn = arcade.gui.UIFlatButton(text="Exit Game", bold=True, font_size=16, font_name="trebuchet", width=200)
+        new_game_btn = arcade.gui.UIFlatButton(text="New Game", bold=True, font_size=16, font_name="Arial", width=200)
+        load_game_btn = arcade.gui.UIFlatButton(text="Load Game", bold=True, font_size=16, font_name="Arial", width=200)
+        save_game_btn = arcade.gui.UIFlatButton(text="Save Game", bold=True, font_size=16, font_name="Arial", width=200)
+        difficulty_btn = arcade.gui.UIFlatButton(text="Difficulty", bold=True, font_size=16, font_name="Arial", width=200)
+        settings_btn = arcade.gui.UIFlatButton(text="Settings", bold=True, font_size=16, font_name="Arial", width=200)
+        key_setup_btn = arcade.gui.UIFlatButton(text="Control", bold=True, font_size=16, font_name="Arial", width=200)
+        show_map_btn = arcade.gui.UIFlatButton(text="Map Preview", bold=True, font_size=16, font_name="Arial", width=200)
+        exit_game_btn = arcade.gui.UIFlatButton(text="Exit Game", bold=True, font_size=16, font_name="Arial", width=200)
 
         new_game_btn.on_click = self.on_new_game
         exit_game_btn.on_click = self.on_exit_game
+        # show_map_btn = self.on_show_map
         difficulty_btn.on_click = self.difficulty_choice
-
-        self.player = None
 
         layout.add(title)
         layout.add(new_game_btn)
@@ -39,25 +40,31 @@ class MainMenu(arcade.View):
         layout.add(difficulty_btn)
         layout.add(settings_btn)
         layout.add(key_setup_btn)
+        layout.add(show_map_btn)
         layout.add(exit_game_btn)
+
 
         anchor = arcade.gui.UIAnchorLayout()
         anchor.add(child=layout, anchor_x="center_x", anchor_y="center_y")
         self.manager.add(anchor)
 
+
     def on_show_view(self):
         arcade.set_background_color(arcade.color.DARK_RED)
         self.window.set_mouse_visible(True)
-        if self.player is None:
-            self.player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
+        if self.window.menu_player is None:
+            self.window.menu_player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
+
         self.manager.enable()
 
     def on_hide_view(self):
-        arcade.stop_sound(self.player)
         self.manager.disable()
 
     def on_new_game(self, event):
         arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
+        if self.window.menu_player is not None:
+            arcade.stop_sound(self.window.menu_player)
+            self.window.menu_player = None
         game_view = MyGame()
         self.window.show_view(game_view)
 
@@ -93,13 +100,9 @@ class DifficultyMenu(arcade.View):
         options_list = ["Let me play, mommy", "Gonna get hot soon!", "I am the danger incarnate"]
         dropdown_lst = arcade.gui.UIDropdown(options=options_list, default=options_list[0], width=200)
         back_to_main_menu_btn = arcade.gui.UIFlatButton(text="Back to main menu", bold=True, font_size=16, font_name="trebuchet", width=200)
-        dropdown_lst.on_change = lambda value: value
-
-        if dropdown_lst.on_change == options_list[2]:
-            logo_texture = arcade.load_texture("resources/Scan2026-12-19_193857_page-0001.png")
-            title_1 = arcade.gui.UIImage(texture=logo_texture, width=300, height=300)
-            layout.add(title_1)
-
+        # dropdown_lst.on_change = lambda value: value
+        # if dropdown_lst.on_change == options_list[0]:
+        #     arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
 
 
         back_to_main_menu_btn.on_click = self.back_to_main_menu
@@ -115,12 +118,13 @@ class DifficultyMenu(arcade.View):
     def on_show_view(self):
         arcade.set_background_color(arcade.color.DARK_RED)
         self.window.set_mouse_visible(True)
-        if self.player is None:
-            self.player = arcade.load_sound("resources/03. E1M1 - At Doom's Gate.mp3", streaming=True).play(loop=True, volume=0.5)
         self.manager.enable()
 
+    def on_hide_view(self):
+        self.manager.disable()
+
     def back_to_main_menu(self, event):
-        arcade.stop_sound(self.player)
+        arcade.load_sound("resources/half-life-button.mp3").play(volume=0.5)
         self.manager.disable()
         game_view = MainMenu()
         self.window.show_view(game_view)
@@ -143,6 +147,14 @@ class MyGame(arcade.View):
             lines = lines.replace("[", "").replace("]", "").replace(",", " ")
             self.map.append([int(x) for x in lines.split()])
 
+        wall_sheet = arcade.load_spritesheet("resources/WALL53.bmp")
+        tex_width, tex_height = wall_sheet.image.size
+
+        self.wall_slices = [
+            wall_sheet.get_texture(arcade.LBWH(x, 0, 16, tex_height))
+            for x in range(0, tex_width, 16)
+        ]
+
         # задали точку спавна:
         self.x = 1.5
         self.y = 1.5
@@ -157,6 +169,11 @@ class MyGame(arcade.View):
 
     def on_show_view(self):
         self.window.set_mouse_visible(False)
+        if self.window.game_player is None:
+            self.window.game_player = arcade.load_sound("resources/Robert Prince - Get Them Before They Get You (hitmo.net).mp3",
+                                                    streaming=True).play(loop=True, volume=0.1)
+
+
 
     def cast_ray(self, ray_angle):
         # Это динамические координаты!!!
@@ -182,34 +199,26 @@ class MyGame(arcade.View):
         self.clear()
 
         # Рисуем потолок и пол
-        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_HEIGHT, arcade.color.LIGHT_GRAY)
+        arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_HEIGHT, arcade.color.LIGHT_SLATE_GRAY)
         arcade.draw_lrbt_rectangle_filled(0, SCREEN_WIDTH, 0, SCREEN_HEIGHT / 2, arcade.color.DIM_GRAY)
 
         slice_width = SCREEN_WIDTH / NUM_RAYS
         start_angle = self.angle - FOV / 2
 
-        wall_sheet = arcade.load_spritesheet("resources/Tile.png")
-        tex_width, tex_height = wall_sheet.image.size
-
-        wall_slices = [
-            wall_sheet.get_texture(arcade.LBWH(x, 0, 16, tex_height))
-            for x in range(0, tex_width, 16)
-        ]
-
         for ray in range(NUM_RAYS):
             ray_angle = start_angle + (ray / NUM_RAYS) * FOV
             distance = self.cast_ray(ray_angle)
 
-            wall_height = min(SCREEN_HEIGHT, 277 / distance) if distance > 0 else SCREEN_HEIGHT
+            wall_height = min(SCREEN_HEIGHT, int(277 / distance)) if distance > 0 else SCREEN_HEIGHT
 
             left = ray * slice_width
             bottom = (SCREEN_HEIGHT - wall_height) / 2
 
             # индекс для списка наших полосок
-            tex_x = int(left) % len(wall_slices)
+            tex_x = int(left) % len(self.wall_slices)
 
             arcade.draw_texture_rect(
-                wall_slices[tex_x],
+                self.wall_slices[tex_x],
                 arcade.LBWH(left, bottom, slice_width, wall_height),
                 pixelated=True
             )
@@ -249,7 +258,11 @@ class MyGame(arcade.View):
         self.keys_pressed.add(key)
         print(self.keys_pressed)
         if key == arcade.key.ESCAPE:
+            if self.window.game_player is not None:
+                arcade.stop_sound(self.window.game_player)
+                self.window.game_player = None
             self.window.show_view(MainMenu())
+
 
 
     def on_key_release(self, key, modifiers):
@@ -259,6 +272,8 @@ class MyGame(arcade.View):
 
 def main():
     window = arcade.Window(SCREEN_WIDTH, SCREEN_HEIGHT, "Half-Einstein", resizable=True)
+    window.menu_player = None
+    window.game_player = None
     window.show_view(MainMenu())
     arcade.run()
 
